@@ -57,9 +57,20 @@ export const createQuotation = async (req, res) => {
     });
   } catch (error) {
     if (error.name === "ValidationError" || error.name === "CastError") {
+      const fields = Object.keys(error.errors || {});
+      const message = fields.includes("fullName")
+        ? "Please enter your name."
+        : fields.includes("phoneNumber")
+          ? "Please enter a valid phone number, e.g. +256 700 123456."
+          : fields.includes("email")
+            ? "Please enter a valid email address, or leave it blank."
+            : fields.includes("preferredStartDate")
+              ? "Please choose a valid start date."
+              : "Some details are too long. Please shorten them and try again.";
+
       return res.status(400).json({
         success: false,
-        message: "Invalid quotation details.",
+        message,
       });
     }
 

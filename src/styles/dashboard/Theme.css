@@ -412,3 +412,123 @@
   font-weight: 650;
   cursor: pointer;
 }
+
+/* ---------- Quotation totals: VAT switch, totals, amount in words ---------- */
+
+.dashboard .quotation-totals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 16px 28px;
+  align-items: start;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.dashboard .quotation-vat-toggle {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.dashboard .quotation-vat-toggle input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--brown);
+}
+
+.dashboard .quotation-vat-toggle small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--slate);
+}
+
+.dashboard .quotation-totals-list {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dashboard .quotation-totals-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard .quotation-totals-list dt {
+  color: var(--slate);
+}
+
+.dashboard .quotation-totals-list dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.dashboard .quotation-grand-total {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--brown);
+  color: #fff;
+}
+
+.dashboard .quotation-grand-total dt {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.dashboard .quotation-grand-total dd {
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.dashboard .quotation-amount-words {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f6f6f4;
+  font-weight: 650;
+}
+
+.dashboard .quotation-amount-words span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--slate);
+}
+
+@media (max-width: 760px) {
+  .dashboard .quotation-totals {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Send on WhatsApp button ---------- */
+
+.dashboard .whatsapp-official-quotation-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: 1px solid #1d8f4e;
+  background: #1d8f4e;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard .whatsapp-official-quotation-btn:hover:not(:disabled) {
+  background: #167340;
+  border-color: #167340;
+}
+
+.dashboard .whatsapp-official-quotation-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

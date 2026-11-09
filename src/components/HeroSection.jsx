@@ -1,17 +1,21 @@
 import { Link } from "react-router-dom";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 
-import heroVideo from "../assets/hero-video.mp4";
 import heroPoster from "../assets/services/polishing.jpg";
 import { CONTACT } from "../data/contact";
+import { HERO_VIDEO_URL, optimizedVideo } from "../data/media";
 
 function HeroSection() {
   return (
     <section className="hero">
       <div className="hero__media" aria-hidden="true">
-        <video autoPlay muted loop playsInline preload="metadata" poster={heroPoster}>
-          <source src={heroVideo} type="video/mp4" />
-        </video>
+        {HERO_VIDEO_URL ? (
+          <video autoPlay muted loop playsInline preload="metadata" poster={heroPoster}>
+            <source src={optimizedVideo(HERO_VIDEO_URL)} type="video/mp4" />
+          </video>
+        ) : (
+          <img src={heroPoster} alt="" fetchPriority="high" />
+        )}
       </div>
 
       <div className="wrap hero__content">

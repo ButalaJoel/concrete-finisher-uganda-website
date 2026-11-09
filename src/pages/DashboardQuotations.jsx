@@ -547,7 +547,7 @@ function DashboardQuotations() {
                                             <strong>
 
                                                 {
-                                                    quotation.serviceRequired
+                                                    quotation.serviceRequired || "Not given"
                                                 }
 
                                             </strong>
@@ -564,7 +564,7 @@ function DashboardQuotations() {
                                             <strong>
 
                                                 {
-                                                    quotation.propertyType
+                                                    quotation.propertyType || "Not given"
                                                 }
 
                                             </strong>
@@ -581,7 +581,7 @@ function DashboardQuotations() {
                                             <strong>
 
                                                 {
-                                                    quotation.projectLocation
+                                                    quotation.projectLocation || "Not given"
                                                 }
 
                                             </strong>

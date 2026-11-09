@@ -1,59 +1,53 @@
 import mongoose from "mongoose";
 
-const quotationSchema = new mongoose.Schema({
+// ======================================================
+// QUOTATION REQUEST (from the public website)
+//
+// Only the client's name and phone number are required,
+// so a client who only gives a phone number can still ask
+// for a quote. Everything else is optional.
+// ======================================================
 
+const optionalText = (maxlength) => ({
+  type: String,
+  trim: true,
+  default: "",
+  maxlength,
+});
+
+const quotationSchema = new mongoose.Schema({
   fullName: {
     type: String,
     required: true,
+    trim: true,
+    maxlength: 120,
   },
-
-  company: {
-    type: String,
-  },
-
+  company: optionalText(120),
   phoneNumber: {
     type: String,
     required: true,
+    trim: true,
+    maxlength: 30,
+    // Digits, spaces, +, -, ( ) only, with at least 9 digits.
+    match: /^(?=(?:\D*\d){9,15}\D*$)[0-9+\-()\s]+$/,
   },
-
   email: {
-    type: String,
+    ...optionalText(160),
+    match: /^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   },
-
-  serviceRequired: {
-    type: String,
-    required: true,
-  },
-
-  propertyType: {
-    type: String,
-    required: true,
-  },
-
-  projectLocation: {
-    type: String,
-    required: true,
-  },
-
-  estimatedArea: {
-    type: String,
-  },
-
+  serviceRequired: optionalText(80),
+  propertyType: optionalText(40),
+  projectLocation: optionalText(160),
+  estimatedArea: optionalText(40),
   preferredStartDate: {
     type: Date,
   },
-
-  projectDescription: {
-    type: String,
-    required: true,
-  },
-
+  projectDescription: optionalText(2000),
   status: {
     type: String,
     enum: ["New", "Contacted", "Follow Up", "Approved", "Rejected"],
     default: "New",
   },
-
 }, {
   timestamps: true,
 });

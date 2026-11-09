@@ -1,3 +1,4 @@
+import { optimizedImage } from "../utils/mediaUrl";
 import "../styles/site.css";
 
 import { useEffect, useState } from "react";
@@ -55,19 +56,9 @@ function ProjectDetail() {
   // IMAGE URL HELPER
   // ======================================================
 
-  const getImageUrl = (image) => {
-
-    if (!image) {
-      return "";
-    }
-
-    if (image.startsWith("http")) {
-      return image;
-    }
-
-    return `${API_URL}${image}`;
-
-  };
+  // Compressed copies from Cloudinary: large for the hero and
+  // the full-screen viewer, small for thumbnails.
+  const getImageUrl = (image, width = 1600) => optimizedImage(image, width);
 
 
   // ======================================================
@@ -515,7 +506,7 @@ function ProjectDetail() {
                       >
 
                         <img
-                          src={getImageUrl(image)}
+                          src={getImageUrl(image, 700)}
                           alt={`Before ${index + 1}`}
                           className="project-gallery-image"
                           loading="lazy"
@@ -560,7 +551,7 @@ function ProjectDetail() {
                       >
 
                         <img
-                          src={getImageUrl(image)}
+                          src={getImageUrl(image, 700)}
                           alt={`After ${index + 1}`}
                           className="project-gallery-image"
                           loading="lazy"
@@ -618,7 +609,8 @@ function ProjectDetail() {
 
                         <img
                           src={getImageUrl(
-                            item.heroImage
+                            item.heroImage,
+                            700
                           )}
                           alt={item.title}
                           loading="lazy"

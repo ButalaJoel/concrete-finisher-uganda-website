@@ -3,11 +3,20 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, FolderOpen, RefreshCw } from "lucide-react";
 import projectsHeroImage from "../assets/projects/darling-namanve/after-3.jpg";
 import { fetchProjectsPage } from "../utils/projectsApi";
+import { optimizedImage } from "../utils/mediaUrl";
 import SiteShell from "../components/SiteShell";
 import PageHero from "../components/PageHero";
 import CtaBand from "../components/CtaBand";
 
 const API_URL = import.meta.env.VITE_API_URL;
+
+const DEFAULT_FILTERS = [
+  "All Projects",
+  "Epoxy Flooring",
+  "Concrete Polishing",
+  "Waterproofing",
+  "Decorative Finishes",
+];
 
 function Projects() {
 
@@ -38,6 +47,37 @@ function Projects() {
   const [error, setError] = useState("");
 
   const [retryCount, setRetryCount] = useState(0);
+
+
+  // ======================================================
+  // FILTER BUTTON COUNTS
+  // e.g. All projects 24, Epoxy Flooring 10. If the counts
+  // can't load, the buttons still work without numbers.
+  // ======================================================
+
+  const [filterCounts, setFilterCounts] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_URL}/api/projects/filters`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => {
+        if (result?.data) {
+          setFilterCounts(result.data);
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, []);
+
+  const filterButtons = filterCounts
+    ? [
+        { name: "All Projects", count: filterCounts.total },
+        ...filterCounts.services,
+      ]
+    : DEFAULT_FILTERS.map((name) => ({ name, count: null }));
 
   // ======================================================
   // PAGINATION
@@ -149,25 +189,7 @@ function Projects() {
   // IMAGE URL HELPER
   // ======================================================
 
-  const getImageUrl = (image) => {
-
-    if (!image) {
-
-      return "";
-
-    }
-
-
-    if (image.startsWith("http")) {
-
-      return image;
-
-    }
-
-
-    return `${API_URL}${image}`;
-
-  };
+  const getImageUrl = (image) => optimizedImage(image, 800);
 
 
   // ======================================================
@@ -220,18 +242,14 @@ function Projects() {
 
         <div className="projects-page-filter">
 
-          {[
-            "All Projects",
-            "Epoxy Flooring",
-            "Concrete Polishing",
-            "Waterproofing",
-            "Decorative Finishes",
-          ].map((filter) => (
+          {filterButtons.map(({ name: filter, count }) => (
 
             <button
               key={filter}
+              type="button"
+              aria-pressed={activeFilter.toLowerCase() === filter.toLowerCase()}
               className={
-                activeFilter === filter
+                activeFilter.toLowerCase() === filter.toLowerCase()
                   ? "active"
                   : ""
               }
@@ -246,7 +264,12 @@ function Projects() {
                 setCurrentPage(1);
               }}
             >
-              {filter}
+              {filter === "All Projects" ? "All projects" : filter}
+              {count !== null && count !== undefined && (
+                <span className="filter-count" aria-label={`${count} projects`}>
+                  {count}
+                </span>
+              )}
             </button>
 
           ))}

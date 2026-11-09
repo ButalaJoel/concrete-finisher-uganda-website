@@ -30,6 +30,8 @@
 // Joel Butala
 // ======================================================
 
+import { amountInWords } from "../utils/amountInWords";
+import { buildQuotationWhatsAppLink } from "../utils/whatsapp";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -108,6 +110,10 @@ function DashboardCreateQuotation() {
 
     const [quotationPage, setQuotationPage] =
         useState(1);
+
+    // VAT 18% switch for the quotation being built.
+    const [vatEnabled, setVatEnabled] = useState(false);
+    const [sendingWhatsAppQuotation, setSendingWhatsAppQuotation] = useState(null);
 
     const [editingQuotation, setEditingQuotation] =
         useState(null);
@@ -705,6 +711,13 @@ const [generatingPdfQuotation, setGeneratingPdfQuotation] =
 
         );
 
+    // VAT (Uganda standard rate 18%) and total.
+    const VAT_RATE = 18;
+    const vatAmount = vatEnabled
+        ? Math.round((subtotal * VAT_RATE) / 100)
+        : 0;
+    const grandTotal = subtotal + vatAmount;
+
 
     // ==================================================
     // FORMAT CURRENCY
@@ -875,6 +888,7 @@ const [generatingPdfQuotation, setGeneratingPdfQuotation] =
 
         ]);
 
+        setVatEnabled(false);
 
         setEditingQuotation(null);
 
@@ -892,6 +906,8 @@ const [generatingPdfQuotation, setGeneratingPdfQuotation] =
         setEditingQuotation(
             quotation
         );
+
+        setVatEnabled(Boolean(quotation.vatEnabled));
 
 
         setQuotationDetails({
@@ -1025,6 +1041,120 @@ const [generatingPdfQuotation, setGeneratingPdfQuotation] =
         setSuccess("");
 
     };
+
+
+// ==================================================
+// SEND QUOTATION ON WHATSAPP
+//
+// On phones (and browsers that support sharing files)
+// the PDF is shared straight into WhatsApp. Elsewhere,
+// the PDF is downloaded and a WhatsApp chat opens with
+// the client's number and a message ready; attach the
+// downloaded PDF and press send.
+// ==================================================
+const handleSendQuotationWhatsApp = async (
+    quotation
+) => {
+    const token = getAuthToken();
+
+    if (!token) {
+        setQuotationsError(
+            "Your session has expired. Please log in again."
+        );
+        return;
+    }
+
+    const total =
+        quotation.grandTotal ??
+        quotation.subtotal ??
+        0;
+
+    const { link, message } =
+        buildQuotationWhatsAppLink({
+            quotation,
+            totalText: formatCurrency(total),
+        });
+
+    if (!link) {
+        setQuotationsError(
+            "This client's phone number isn't valid for WhatsApp. Edit the quotation and check the number."
+        );
+        return;
+    }
+
+    // Open the chat window straight away (before any
+    // waiting) so the browser doesn't block it as a popup.
+    const chatWindow = window.open("", "_blank");
+
+    setSendingWhatsAppQuotation(quotation._id);
+    setQuotationsError("");
+
+    try {
+        const response = await fetch(
+            `${API_URL}/api/official-quotations/${quotation._id}/pdf`,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to prepare the quotation PDF.");
+        }
+
+        const blob = await response.blob();
+        const fileName = `${quotation.quotationNumber}.pdf`;
+        const file = new File([blob], fileName, {
+            type: "application/pdf",
+        });
+
+        // Share sheet: lets the user pick WhatsApp with the
+        // PDF already attached.
+        if (navigator.canShare?.({ files: [file] })) {
+            chatWindow?.close();
+            await navigator.share({
+                files: [file],
+                text: message,
+                title: `Quotation ${quotation.quotationNumber}`,
+            });
+            setSuccess(`Quotation ${quotation.quotationNumber} shared.`);
+            return;
+        }
+
+        // Download the PDF, then open the client's chat.
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const downloadLink = document.createElement("a");
+        downloadLink.href = downloadUrl;
+        downloadLink.download = fileName;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        window.URL.revokeObjectURL(downloadUrl);
+
+        if (chatWindow) {
+            chatWindow.location.href = link;
+        } else {
+            window.open(link, "_blank", "noopener");
+        }
+
+        setSuccess(
+            `${fileName} downloaded and WhatsApp opened. Attach the PDF in the chat and press send.`
+        );
+    } catch (error) {
+        // The user closing the share sheet isn't an error.
+        if (error?.name === "AbortError") {
+            return;
+        }
+
+        chatWindow?.close();
+        setQuotationsError(
+            error.message || "Unable to send quotation on WhatsApp."
+        );
+    } finally {
+        setSendingWhatsAppQuotation(null);
+    }
+};
 
 
 // ==================================================
@@ -1540,6 +1670,8 @@ const handleGenerateQuotationPdf = async (
             // ==========================================
 
             const quotationData = {
+
+                vatEnabled,
 
                 quotationDate:
                     quotationDetails.quotationDate,
@@ -2744,18 +2876,47 @@ const handleGenerateQuotationPdf = async (
 
                     {/* TOTAL */}
 
-                    <div className="quotation-total">
+                    <div className="quotation-totals">
 
-                        <span>
-                            Subtotal
-                        </span>
+                        <label className="quotation-vat-toggle">
+                            <input
+                                type="checkbox"
+                                checked={vatEnabled}
+                                onChange={(event) =>
+                                    setVatEnabled(event.target.checked)
+                                }
+                            />
+                            <span>
+                                Add VAT ({VAT_RATE}%)
+                                <small>
+                                    Prints the company TIN and a VAT line on the PDF.
+                                </small>
+                            </span>
+                        </label>
 
+                        <dl className="quotation-totals-list">
+                            <div>
+                                <dt>Subtotal</dt>
+                                <dd>{formatCurrency(subtotal)}</dd>
+                            </div>
 
-                        <strong>
-                            {formatCurrency(
-                                subtotal
+                            {vatEnabled && (
+                                <div>
+                                    <dt>VAT ({VAT_RATE}%)</dt>
+                                    <dd>{formatCurrency(vatAmount)}</dd>
+                                </div>
                             )}
-                        </strong>
+
+                            <div className="quotation-grand-total">
+                                <dt>{vatEnabled ? "Total (VAT incl.)" : "Total"}</dt>
+                                <dd>{formatCurrency(grandTotal)}</dd>
+                            </div>
+                        </dl>
+
+                        <p className="quotation-amount-words">
+                            <span>Amount in words</span>
+                            {amountInWords(grandTotal)}
+                        </p>
 
                     </div>
 
@@ -3080,7 +3241,8 @@ const handleGenerateQuotationPdf = async (
                                                     <strong>
                                                         {
                                                             formatCurrency(
-                                                                quotation.subtotal ||
+                                                                quotation.grandTotal ??
+                                                                quotation.subtotal ??
                                                                 0
                                                             )
                                                         }
@@ -3153,6 +3315,39 @@ const handleGenerateQuotationPdf = async (
 
                 : "Generate PDF"
 
+        }
+
+    </button>
+
+
+    {/* ==============================================
+        SEND ON WHATSAPP
+    ============================================== */}
+
+    <button
+
+        type="button"
+
+        className="whatsapp-official-quotation-btn"
+
+        disabled={
+            sendingWhatsAppQuotation ===
+            quotation._id
+        }
+
+        onClick={() =>
+            handleSendQuotationWhatsApp(
+                quotation
+            )
+        }
+
+    >
+
+        {
+            sendingWhatsAppQuotation ===
+            quotation._id
+                ? "Preparing..."
+                : "Send on WhatsApp"
         }
 
     </button>

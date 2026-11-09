@@ -164,6 +164,27 @@ const getQuotationErrorStatus = (error) => {
     return error.code === 11000 ? 409 : 500;
 };
 
+// ======================================================
+// VAT
+// Uganda's standard VAT rate is 18%. Amounts are rounded
+// to whole shillings.
+// ======================================================
+const VAT_RATE = 18;
+
+const calculateTotals = (subtotal, vatEnabled) => {
+    const applyVat = vatEnabled === true || vatEnabled === "true";
+    const vatAmount = applyVat
+        ? Math.round((subtotal * VAT_RATE) / 100)
+        : 0;
+
+    return {
+        vatEnabled: applyVat,
+        vatRate: VAT_RATE,
+        vatAmount,
+        grandTotal: subtotal + vatAmount,
+    };
+};
+
 const normalizeQuotationItems = (items) => {
     if (!Array.isArray(items) || items.length === 0) {
         throw createInputError("At least one quotation item is required.");
@@ -479,6 +500,9 @@ const createOfficialQuotation =
                 website:
                     company.website || "",
 
+                tinNumber:
+                    company.tinNumber || "",
+
                 logo:
                     company.logo || "",
 
@@ -596,6 +620,8 @@ const createOfficialQuotation =
                         quotationItems,
 
                     subtotal,
+
+                    ...calculateTotals(subtotal, req.body.vatEnabled),
 
                     companySnapshot,
 
@@ -1076,6 +1102,7 @@ const updateOfficialQuotation =
                 },
                 items: quotationItems,
                 subtotal,
+                ...calculateTotals(subtotal, body.vatEnabled),
             };
 
             if (quotationDate !== undefined) {

@@ -199,11 +199,11 @@ function RecentQuotations({
                                     <div className="recent-service">
 
                                         <strong>
-                                            {quotation.serviceRequired}
+                                            {quotation.serviceRequired || "Service not given"}
                                         </strong>
 
                                         <span>
-                                            {quotation.projectLocation}
+                                            {quotation.projectLocation || "Location not given"}
                                         </span>
 
                                     </div>

@@ -22,6 +22,7 @@
 // ======================================================
 
 import express from "express";
+import { limitLogin, limitPasswordChange } from "../middleware/rateLimits.js";
 
 
 // ======================================================
@@ -66,6 +67,8 @@ router.post(
 
     "/login",
 
+    limitLogin,
+
     loginAdmin
 
 );
@@ -85,6 +88,8 @@ router.post(
 router.put(
 
     "/change-password",
+
+    limitPasswordChange,
 
     protect,
 

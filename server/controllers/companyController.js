@@ -137,6 +137,8 @@ const updateCompanyProfile = async (req, res) => {
 
             website,
 
+            tinNumber,
+
             description,
 
         } = req.body;
@@ -190,6 +192,9 @@ const updateCompanyProfile = async (req, res) => {
 
                     website:
                         website || "",
+
+                    tinNumber:
+                        tinNumber || "",
 
                     description:
                         description || "",
@@ -257,6 +262,13 @@ const updateCompanyProfile = async (req, res) => {
 
                 company.website =
                     website;
+
+            }
+
+            if (tinNumber !== undefined) {
+
+                company.tinNumber =
+                    String(tinNumber).trim().slice(0, 20);
 
             }
 

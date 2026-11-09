@@ -26,6 +26,7 @@
 // ======================================================
 
 import express from "express";
+import { limitQuoteRequests } from "../middleware/rateLimits.js";
 
 import {
   createQuotation,
@@ -42,7 +43,7 @@ const router = express.Router();
 // POST /api/quotations
 // ======================================================
 
-router.post("/", createQuotation);
+router.post("/", limitQuoteRequests, createQuotation);
 
 // ======================================================
 // GET ALL QUOTATIONS

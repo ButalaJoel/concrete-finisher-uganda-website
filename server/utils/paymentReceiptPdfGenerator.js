@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadLogo as loadLogoWithFallback } from "./quotationPdfGenerator.js";
 
 const formatCurrency = (amount) =>
     `${new Intl.NumberFormat("en-UG", {
@@ -91,7 +92,7 @@ const generatePaymentReceiptPdf = async (receipt) => {
     const company = receipt.companySnapshot || {};
     let logo = null;
     try {
-        logo = await loadLogo(company.logo);
+        logo = (await loadLogo(company.logo).catch(() => null)) || (await loadLogoWithFallback(""));
     } catch (error) {
         console.warn("Unable to load payment receipt logo:", error.message);
     }
@@ -112,8 +113,8 @@ const generatePaymentReceiptPdf = async (receipt) => {
             doc.on("end", () => resolve(Buffer.concat(chunks)));
             doc.on("error", reject);
 
-            const brown = "#5A2E1B";
-            const orange = "#B8732E";
+            const brown = "#5B3716";
+            const orange = "#8A5A2E";
             const dark = "#1F2D3D";
             const muted = "#667085";
             const border = "#E5E0DA";
@@ -122,25 +123,34 @@ const generatePaymentReceiptPdf = async (receipt) => {
             const width = right - left;
             const headerY = 44;
 
+            // Logo sits in the centre, between the company details
+            // (left) and the receipt number (right).
             if (logo) {
                 try {
-                    doc.image(logo, left, headerY, { fit: [86, 56] });
+                    const logoWidth = 130;
+                    doc.image(logo, left + (width - logoWidth) / 2, headerY + 2, {
+                        fit: [logoWidth, 64],
+                        align: "center",
+                        valign: "center",
+                    });
                 } catch (error) {
                     console.warn("Unable to render payment receipt logo:", error.message);
                 }
             }
 
-            const companyX = logo ? left + 102 : left;
+            const companyX = left;
+            const companyWidth = 175;
             doc.fillColor(dark).font("Helvetica-Bold").fontSize(17)
-                .text(company.companyName || "Concrete Finisher Uganda", companyX, headerY);
+                .text(company.companyName || "Concrete Finisher Uganda", companyX, headerY, { width: companyWidth });
             const contactLines = [
                 company.physicalAddress,
-                [company.phoneNumber, company.email].filter(Boolean).join(" | "),
+                company.phoneNumber,
+                company.email,
                 company.website,
             ].filter(Boolean);
             doc.fillColor(muted).font("Helvetica").fontSize(8.5)
-                .text(contactLines.join("\n"), companyX, headerY + 24, {
-                    width: right - companyX,
+                .text(contactLines.join("\n"), companyX, doc.y + 4, {
+                    width: companyWidth,
                     lineGap: 2,
                 });
 

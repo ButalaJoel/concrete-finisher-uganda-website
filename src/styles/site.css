@@ -426,7 +426,8 @@
   overflow: hidden;
 }
 
-.hero__media video {
+.hero__media video,
+.hero__media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2377,4 +2378,28 @@
   .footer__top {
     grid-template-columns: 1fr;
   }
+}
+
+/* Project count on each filter button */
+.projects-page-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-count {
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--concrete);
+  color: var(--slate);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.projects-page-filter button.active .filter-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }

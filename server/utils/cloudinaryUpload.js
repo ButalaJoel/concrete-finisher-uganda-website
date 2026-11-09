@@ -26,6 +26,17 @@ const uploadBufferToCloudinary = (
                     {
                         folder,
                         resource_type: "image",
+                        // Shrink very large phone photos as they are
+                        // stored (max 2400px on the longest side,
+                        // automatic quality) so pages load faster.
+                        transformation: [
+                            {
+                                width: 2400,
+                                height: 2400,
+                                crop: "limit",
+                                quality: "auto:good",
+                            },
+                        ],
                     },
 
                     (error, result) => {

@@ -638,7 +638,7 @@ function Header({
         </strong>
 
         <span>
-            {quotation.serviceRequired}
+            {quotation.serviceRequired || "Quote request"}
         </span>
 
     </button>

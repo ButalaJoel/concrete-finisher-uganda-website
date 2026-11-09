@@ -269,6 +269,32 @@ const officialQuotationSchema = new mongoose.Schema({
 
     },
 
+    // ==================================================
+    // VAT (Uganda standard rate 18%)
+    // Quotations made before VAT was added have
+    // vatEnabled = false and no grandTotal; their
+    // subtotal is the total.
+    // ==================================================
+    vatEnabled: {
+        type: Boolean,
+        default: false,
+    },
+    vatRate: {
+        type: Number,
+        default: 18,
+        min: 0,
+        max: 100,
+    },
+    vatAmount: {
+        type: Number,
+        default: 0,
+        min: 0,
+    },
+    grandTotal: {
+        type: Number,
+        min: 0,
+    },
+
 
     // ==================================================
     // COMPANY SNAPSHOT
@@ -328,6 +354,11 @@ const officialQuotationSchema = new mongoose.Schema({
 
             default: "",
 
+        },
+
+        tinNumber: {
+            type: String,
+            default: "",
         },
 
         logo: {

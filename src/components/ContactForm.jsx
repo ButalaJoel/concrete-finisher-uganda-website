@@ -64,7 +64,11 @@ function ContactForm() {
 
       // Check whether request was successful
       if (!response.ok) {
-        throw new Error("Failed to submit quotation.");
+        const result = await response.json().catch(() => ({}));
+        throw new Error(
+          result.message ||
+            "We couldn't send your request. Please try again, or call us."
+        );
       }
 
       // Clear all form fields
@@ -101,8 +105,8 @@ function ContactForm() {
       <div className="quote-form__head">
         <h2 className="h2">Request a quotation</h2>
         <p>
-          Fill in what you know. A specialist will review it and call you to arrange
-          a site inspection. Fields marked * are required.
+          Only your name and phone number are required. Add whatever else you know
+          and a specialist will call you to arrange a site inspection.
         </p>
       </div>
 
@@ -141,9 +145,9 @@ function ContactForm() {
           </div>
 
           <div className="field">
-            <label htmlFor="quote-serviceRequired">Service *</label>
-            <select required {...fieldProps("serviceRequired")}>
-              <option value="">Choose a service</option>
+            <label htmlFor="quote-serviceRequired">Service</label>
+            <select {...fieldProps("serviceRequired")}>
+              <option value="">Not sure yet</option>
               <option value="Epoxy Flooring">Epoxy flooring</option>
               <option value="Concrete Polishing">Concrete polishing</option>
               <option value="Concrete Stamping">Concrete stamping</option>
@@ -154,9 +158,9 @@ function ContactForm() {
           </div>
 
           <div className="field">
-            <label htmlFor="quote-propertyType">Property type *</label>
-            <select required {...fieldProps("propertyType")}>
-              <option value="">Choose a property type</option>
+            <label htmlFor="quote-propertyType">Property type</label>
+            <select {...fieldProps("propertyType")}>
+              <option value="">Not sure yet</option>
               <option value="Residential">Residential</option>
               <option value="Commercial">Commercial</option>
               <option value="Industrial">Industrial</option>
@@ -164,8 +168,8 @@ function ContactForm() {
           </div>
 
           <div className="field">
-            <label htmlFor="quote-projectLocation">Project location *</label>
-            <input type="text" placeholder="e.g. Namanve, Mukono" required {...fieldProps("projectLocation")} />
+            <label htmlFor="quote-projectLocation">Project location</label>
+            <input type="text" placeholder="e.g. Namanve, Mukono" {...fieldProps("projectLocation")} />
           </div>
 
           <div className="field">
@@ -179,11 +183,10 @@ function ContactForm() {
           </div>
 
           <div className="field field--full">
-            <label htmlFor="quote-projectDescription">About the project *</label>
+            <label htmlFor="quote-projectDescription">About the project</label>
             <textarea
               rows="6"
               placeholder="What is the space used for? What condition is the floor in now?"
-              required
               {...fieldProps("projectDescription")}
             />
           </div>

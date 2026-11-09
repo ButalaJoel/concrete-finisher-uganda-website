@@ -122,6 +122,24 @@ const companySchema = new mongoose.Schema(
 
 
         // ==================================================
+        // TAX IDENTIFICATION NUMBER (URA TIN)
+        // Printed on quotations when VAT is applied.
+        // ==================================================
+
+        tinNumber: {
+
+            type: String,
+
+            default: "",
+
+            trim: true,
+
+            maxlength: 20,
+
+        },
+
+
+        // ==================================================
         // COMPANY DESCRIPTION
         // ==================================================
 

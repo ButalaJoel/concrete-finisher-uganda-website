@@ -192,6 +192,10 @@ const cleanupReplacedImages = async (
 //
 // ======================================================
 
+// Escape user text before using it inside a regular expression.
+const escapeRegex = (value) =>
+    String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export const createProject = async (req, res) => {
 
     const uploadedImages = [];
@@ -1112,7 +1116,9 @@ const category =
 // ==================================================
 
 const search =
-    req.query.search?.trim();
+    typeof req.query.search === "string"
+        ? escapeRegex(req.query.search.trim().slice(0, 80))
+        : "";
 
 
 // ==================================================
@@ -1132,14 +1138,27 @@ const filter = {};
 // APPLY CATEGORY FILTER
 // ==================================================
 
+// The website's filter buttons are services
+// (Epoxy Flooring, Concrete Polishing...), so a project
+// matches when its service OR category equals the filter.
+let categoryCondition = null;
+
 if (
+    typeof category === "string" &&
     category &&
     category !== "All Projects"
 ) {
+    const exactMatch = new RegExp(
+        `^${escapeRegex(category.trim().slice(0, 80))}$`,
+        "i"
+    );
 
-    filter.category =
-        category;
-
+    categoryCondition = {
+        $or: [
+            { service: exactMatch },
+            { category: exactMatch },
+        ],
+    };
 }
 
 
@@ -1212,6 +1231,18 @@ if (search) {
 
     ];
 
+}
+
+if (categoryCondition) {
+    if (filter.$or) {
+        filter.$and = [
+            { $or: filter.$or },
+            categoryCondition,
+        ];
+        delete filter.$or;
+    } else {
+        Object.assign(filter, categoryCondition);
+    }
 }
 
         // ==================================================
@@ -1389,4 +1420,50 @@ export const getProjectBySlug = async (
 
     }
 
+};
+
+// ======================================================
+// PROJECT FILTER COUNTS (public)
+//
+// GET /api/projects/filters
+//
+// Returns how many projects each service has, for the
+// numbers on the website's filter buttons:
+// { total: 24, services: [{ name: "Epoxy Flooring", count: 10 }, ...] }
+// ======================================================
+export const getProjectFilterCounts = async (req, res) => {
+    try {
+        const [total, services] = await Promise.all([
+            Project.countDocuments(),
+            Project.aggregate([
+                {
+                    $group: {
+                        _id: { $trim: { input: "$service" } },
+                        count: { $sum: 1 },
+                    },
+                },
+                { $match: { _id: { $nin: [null, ""] } } },
+                { $sort: { count: -1, _id: 1 } },
+            ]),
+        ]);
+
+        res.set("Cache-Control", "public, max-age=60");
+
+        res.status(200).json({
+            success: true,
+            data: {
+                total,
+                services: services.map((entry) => ({
+                    name: entry._id,
+                    count: entry.count,
+                })),
+            },
+        });
+    } catch (error) {
+        console.error("Project filter counts error:", error.name);
+        res.status(500).json({
+            success: false,
+            message: "Unable to load project counts.",
+        });
+    }
 };

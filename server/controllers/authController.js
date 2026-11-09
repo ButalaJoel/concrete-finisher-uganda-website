@@ -225,8 +225,10 @@ const loginAdmin = async (req, res) => {
 
                 {
 
+                    // Sessions end after 8 hours; staff sign in
+                    // again the next day.
                     expiresIn:
-                        "7d",
+                        "8h",
 
                 }
 

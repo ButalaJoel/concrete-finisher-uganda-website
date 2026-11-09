@@ -29,6 +29,7 @@ import {
     getProjectStats,
     getProjects,
     getProjectBySlug,
+    getProjectFilterCounts,
 } from "../controllers/projectController.js";
 
 import upload, { uploadLimits } from "../config/multer.js";

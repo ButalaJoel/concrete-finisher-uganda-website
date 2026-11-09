@@ -103,6 +103,8 @@ function DashboardCompanySettings() {
 
         website: "",
 
+        tinNumber: "",
+
         description: "",
 
     });
@@ -235,6 +237,9 @@ function DashboardCompanySettings() {
 
                     website:
                         company.website || "",
+
+                    tinNumber:
+                        company.tinNumber || "",
 
                     description:
                         company.description || "",
@@ -435,6 +440,11 @@ function DashboardCompanySettings() {
                 formData.website
             );
 
+            companyFormData.append(
+                "tinNumber",
+                formData.tinNumber
+            );
+
 
             companyFormData.append(
                 "description",
@@ -525,6 +535,9 @@ function DashboardCompanySettings() {
 
                     website:
                         data.company.website || "",
+
+                    tinNumber:
+                        data.company.tinNumber || "",
 
                     description:
                         data.company.description || "",
@@ -888,6 +901,26 @@ function DashboardCompanySettings() {
                             value={formData.website}
                             onChange={handleChange}
                             placeholder="Enter company website"
+                        />
+
+                    </div>
+
+
+                    <div className="company-form-group">
+
+                        <label htmlFor="tinNumber">
+                            URA TIN (for VAT quotations)
+                        </label>
+
+                        <input
+                            id="tinNumber"
+                            name="tinNumber"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={20}
+                            value={formData.tinNumber}
+                            onChange={handleChange}
+                            placeholder="e.g. 1000123456"
                         />
 
                     </div>

@@ -16,6 +16,8 @@
 import PDFDocument from "pdfkit";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { amountInWords } from "./amountInWords.js";
 
 
 // ======================================================
@@ -99,7 +101,30 @@ const formatDate = (
 // continues without the logo.
 // ======================================================
 
-const loadLogo = async (logo) => {
+// Bundled copy of the company logo. Used when the saved logo
+// can't be loaded (e.g. an old /uploads path from before
+// Cloudinary, which doesn't exist on the live server).
+const BUNDLED_LOGO_PATH = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "..",
+    "assets",
+    "logo.png"
+);
+
+const loadBundledLogo = () => {
+    try {
+        return fs.readFileSync(BUNDLED_LOGO_PATH);
+    } catch {
+        return null;
+    }
+};
+
+export const loadLogo = async (logo) => {
+    const loaded = await loadSavedLogo(logo);
+    return loaded || loadBundledLogo();
+};
+
+const loadSavedLogo = async (logo) => {
 
     // --------------------------------------------------
     // NO LOGO
@@ -310,10 +335,10 @@ const generateQuotationPdf = async (
                 // ==========================================
 
                 const brown =
-                    "#5A2E1B";
+                    "#5B3716";
 
                 const orange =
-                    "#B8732E";
+                    "#8A5A2E";
 
                 const dark =
                     "#1F2D3D";
@@ -343,192 +368,128 @@ const generateQuotationPdf = async (
                 // ==========================================
 
 
-                let headerY =
-                    45;
-
-
-                if (logo) {
-
-                    try {
-
-                        doc.image(
-                            logo,
-                            45,
-                            headerY,
-                            {
-                                fit: [100, 55],
-                            }
-                        );
-
-                    } catch (error) {
-
-                        console.warn(
-                            "Unable to render quotation logo:",
-                            error.message
-                        );
-
-                    }
-
-                }
-
-
-                const companyX =
-                    logo
-                        ? 160
-                        : 45;
-
+                // ==========================================
+                // HEADER: company details (left), logo
+                // (centre), quotation number (right)
+                // ==========================================
+                const headerY = 45;
+                const headerColumnWidth = 175;
+                const rightX = 45 + pageWidth - headerColumnWidth;
 
                 doc
                     .fillColor(dark)
-                    .fontSize(18)
+                    .fontSize(15)
                     .font("Helvetica-Bold")
                     .text(
-
                         company.companyName ||
                         "Concrete Finisher Uganda",
-
-                        companyX,
-                        headerY
-
+                        45,
+                        headerY,
+                        { width: headerColumnWidth }
                     );
 
+                let companyLineY = doc.y + 4;
 
                 doc
                     .fillColor(muted)
                     .fontSize(9)
-                    .font("Helvetica")
-                    .text(
+                    .font("Helvetica");
 
-                        company.physicalAddress ||
-                        "",
+                [
+                    company.physicalAddress,
+                    company.phoneNumber,
+                    company.email,
+                    company.website,
+                    quotation.vatEnabled && company.tinNumber
+                        ? `TIN: ${company.tinNumber}`
+                        : "",
+                ]
+                    .filter(Boolean)
+                    .forEach((line) => {
+                        doc.text(line, 45, companyLineY, {
+                            width: headerColumnWidth,
+                        });
+                        companyLineY = doc.y + 2;
+                    });
 
-                        companyX,
-                        headerY + 25
-
-                    );
-
-
-                doc.text(
-
-                    company.phoneNumber ||
-                    "",
-
-                    companyX,
-                    headerY + 39
-
-                );
-
-
-                doc.text(
-
-                    company.email ||
-                    "",
-
-                    companyX,
-                    headerY + 53
-
-                );
-
-
-                if (company.website) {
-
-                    doc.text(
-
-                        company.website,
-
-                        companyX,
-                        headerY + 67
-
-                    );
-
+                if (logo) {
+                    try {
+                        const logoWidth = 130;
+                        doc.image(
+                            logo,
+                            45 + (pageWidth - logoWidth) / 2,
+                            headerY + 4,
+                            {
+                                fit: [logoWidth, 70],
+                                align: "center",
+                                valign: "center",
+                            }
+                        );
+                    } catch (error) {
+                        console.warn(
+                            "Unable to render quotation logo:",
+                            error.message
+                        );
+                    }
                 }
-
-
-                // ==========================================
-                // QUOTATION TITLE
-                // ==========================================
 
                 doc
                     .fillColor(orange)
-                    .fontSize(24)
+                    .fontSize(22)
                     .font("Helvetica-Bold")
                     .text(
-
                         "QUOTATION",
-
-                        370,
+                        rightX,
                         headerY,
-
                         {
-                            width: 180,
+                            width: headerColumnWidth,
                             align: "right",
                         }
-
                     );
-
 
                 doc
                     .fillColor(dark)
                     .fontSize(10)
                     .font("Helvetica-Bold")
                     .text(
-
                         quotation.quotationNumber,
-
-                        370,
-                        headerY + 34,
-
+                        rightX,
+                        headerY + 32,
                         {
-                            width: 180,
+                            width: headerColumnWidth,
                             align: "right",
                         }
-
                     );
-
 
                 doc
                     .font("Helvetica")
                     .fillColor(muted)
                     .fontSize(9)
                     .text(
-
                         `Date: ${formatDate(
                             quotation.quotationDate,
                             dateFormat
                         )}`,
-
-                        370,
-                        headerY + 50,
-
+                        rightX,
+                        headerY + 48,
                         {
-                            width: 180,
+                            width: headerColumnWidth,
                             align: "right",
                         }
-
                     );
 
-
                 doc.text(
-
                     `Valid Until: ${formatDate(
                         quotation.validUntil,
                         dateFormat
                     )}`,
-
-                    370,
-                    headerY + 64,
-
+                    rightX,
+                    headerY + 62,
                     {
-                        width: 180,
+                        width: headerColumnWidth,
                         align: "right",
                     }
-
                 );
-
-
-                // ==========================================
-                // HEADER DIVIDER
-                // ==========================================
 
                 doc
                     .moveTo(
@@ -1027,72 +988,108 @@ const generateQuotationPdf = async (
 
 
                 // ==========================================
-                // SUBTOTAL
+                // TOTALS: subtotal, VAT, total, and the
+                // total written in words
                 // ==========================================
 
                 tableY += 12;
 
+                if (tableY > doc.page.height - 230) {
+                    doc.addPage();
+                    tableY = 60;
+                }
 
-                const subtotalBoxX =
-                    350;
+                const subtotal = Number(quotation.subtotal) || 0;
+                const vatAmount = quotation.vatEnabled
+                    ? Number(quotation.vatAmount) || 0
+                    : 0;
+                const grandTotal = Number.isFinite(quotation.grandTotal)
+                    ? quotation.grandTotal
+                    : subtotal + vatAmount;
 
-                const subtotalBoxWidth =
-                    pageWidth -
-                    (subtotalBoxX - 45);
+                const totalsX = 330;
+                const totalsWidth = pageWidth - (totalsX - 45);
 
+                const totalRows = [["Subtotal", subtotal]];
+
+                if (quotation.vatEnabled) {
+                    totalRows.push([
+                        `VAT (${quotation.vatRate ?? 18}%)`,
+                        vatAmount,
+                    ]);
+                }
+
+                totalRows.forEach(([label, amount]) => {
+                    doc
+                        .fillColor(muted)
+                        .font("Helvetica")
+                        .fontSize(10)
+                        .text(label, totalsX + 12, tableY + 6);
+
+                    doc
+                        .fillColor(dark)
+                        .font("Helvetica-Bold")
+                        .fontSize(10)
+                        .text(
+                            formatCurrency(amount, currency),
+                            totalsX,
+                            tableY + 6,
+                            { width: totalsWidth - 12, align: "right" }
+                        );
+
+                    tableY += 22;
+                });
+
+                tableY += 4;
 
                 doc
-                    .fillColor(light)
-                    .roundedRect(
-                        subtotalBoxX,
-                        tableY,
-                        subtotalBoxWidth,
-                        42,
-                        5
-                    )
+                    .fillColor(brown)
+                    .roundedRect(totalsX, tableY, totalsWidth, 34, 4)
                     .fill();
 
+                doc
+                    .fillColor("#FFFFFF")
+                    .font("Helvetica-Bold")
+                    .fontSize(11)
+                    .text(
+                        quotation.vatEnabled ? "TOTAL (VAT INCL.)" : "TOTAL",
+                        totalsX + 12,
+                        tableY + 12
+                    );
+
+                doc
+                    .fontSize(12)
+                    .text(
+                        formatCurrency(grandTotal, currency),
+                        totalsX,
+                        tableY + 11,
+                        { width: totalsWidth - 12, align: "right" }
+                    );
+
+                tableY += 48;
 
                 doc
                     .fillColor(muted)
-                    .font("Helvetica-Bold")
-                    .fontSize(10)
-                    .text(
-                        "SUBTOTAL",
-                        subtotalBoxX + 12,
-                        tableY + 14
-                    );
-
+                    .font("Helvetica")
+                    .fontSize(9)
+                    .text("Amount in words:", 45, tableY);
 
                 doc
                     .fillColor(dark)
                     .font("Helvetica-Bold")
-                    .fontSize(12)
+                    .fontSize(10)
                     .text(
-
-                        formatCurrency(
-                            quotation.subtotal,
-                            currency
-                        ),
-
-                        subtotalBoxX,
+                        amountInWords(grandTotal, settings.currency || currency),
+                        45,
                         tableY + 13,
-
-                        {
-                            width:
-                                subtotalBoxWidth - 12,
-                            align:
-                                "right",
-                        }
-
+                        { width: pageWidth }
                     );
 
+                tableY = doc.y + 24;
 
                 // ==========================================
                 // PAYMENT INFORMATION
                 // ==========================================
-
-                tableY += 70;
 
 
                 doc

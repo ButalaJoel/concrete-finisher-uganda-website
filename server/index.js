@@ -35,6 +35,8 @@ import {
 import express from "express";
 
 import cors from "cors";
+import helmet from "helmet";
+import { limitApi } from "./middleware/rateLimits.js";
 
 import dns from "dns";
 import {
@@ -90,6 +92,18 @@ const corsOptions = createCorsOptions();
 const app = express();
 
 app.disable("x-powered-by");
+
+// Behind the hosting provider's proxy, use the visitor's real
+// IP address (needed for rate limiting).
+app.set("trust proxy", 1);
+
+// Standard security headers. Images and PDFs may be used by
+// the website on another domain.
+app.use(
+    helmet({
+        crossOriginResourcePolicy: { policy: "cross-origin" },
+    })
+);
 
 
 // ======================================================
@@ -153,8 +167,15 @@ app.use(
 app.use(cors(corsOptions));
 
 app.use(
-    express.json()
+    express.json({ limit: "1mb" })
 );
+
+app.use("/api", limitApi);
+
+// Lets the host (and you) check the API is up.
+app.get("/api/health", (req, res) => {
+    res.status(200).json({ success: true, message: "API is running." });
+});
 
 
 // ======================================================
@@ -331,6 +352,36 @@ app.get(
 
 );
 
+
+// ======================================================
+// UNKNOWN API ROUTES + FINAL ERROR HANDLER
+//
+// Unknown routes and unexpected errors return JSON
+// instead of Express's HTML pages, without leaking
+// technical details.
+// ======================================================
+
+app.use("/api", (req, res) => {
+    res.status(404).json({ success: false, message: "API route not found." });
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((error, req, res, next) => {
+    if (error.type === "entity.too.large") {
+        return res.status(413).json({ success: false, message: "Request is too large." });
+    }
+
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({ success: false, message: "Invalid request body." });
+    }
+
+    console.error("Unhandled API error:", error.name || "Error", error.message);
+
+    res.status(error.status || 500).json({
+        success: false,
+        message: "Something went wrong. Please try again.",
+    });
+});
 
 // ======================================================
 // START SERVER ONLY AFTER DATABASE IS READY
