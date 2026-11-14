@@ -25,6 +25,7 @@
 // ======================================================
 
 import { PROJECT_CATEGORIES, PROJECT_SERVICES, slugify } from "../data/projectOptions";
+import { compressImage, compressImages } from "../utils/compressImage";
 import "../styles/dashboard/DashboardProjects.css";
 
 import {
@@ -1156,13 +1157,22 @@ function DashboardProjects() {
             // ADD HERO IMAGE
             // ==========================================
 
-            if (heroImage) {
+            // Photos are shrunk in the browser first, so a
+            // 15 MB phone photo uploads as well under 1 MB.
+            const [readyHero, readyBefore, readyAfter] =
+                await Promise.all([
+                    heroImage ? compressImage(heroImage) : null,
+                    compressImages(beforeImages),
+                    compressImages(afterImages),
+                ]);
+
+            if (readyHero) {
 
                 data.append(
 
                     "heroImage",
 
-                    heroImage
+                    readyHero
 
                 );
 
@@ -1173,7 +1183,7 @@ function DashboardProjects() {
             // ADD BEFORE IMAGES
             // ==========================================
 
-            beforeImages.forEach((file) => {
+            readyBefore.forEach((file) => {
 
                 data.append(
 
@@ -1190,7 +1200,7 @@ function DashboardProjects() {
             // ADD AFTER IMAGES
             // ==========================================
 
-            afterImages.forEach((file) => {
+            readyAfter.forEach((file) => {
 
                 data.append(
 
