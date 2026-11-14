@@ -37,7 +37,7 @@ const NAV_ITEMS = [
       { label: "Epoxy flooring", to: "/projects?category=Epoxy Flooring" },
       { label: "Concrete polishing", to: "/projects?category=Concrete Polishing" },
       { label: "Waterproofing", to: "/projects?category=Waterproofing" },
-      { label: "Decorative finishes", to: "/projects?category=Decorative Finishes" },
+      { label: "Concrete stamping", to: "/projects?category=Concrete Stamping" },
     ],
   },
   { label: "Contact", to: "/contact" },

@@ -24,6 +24,7 @@
 // Joel Butala
 // ======================================================
 
+import { PROJECT_CATEGORIES, PROJECT_SERVICES, slugify } from "../data/projectOptions";
 import "../styles/dashboard/DashboardProjects.css";
 
 import {
@@ -708,13 +709,26 @@ function DashboardProjects() {
         } = event.target;
 
 
-        setFormData((previous) => ({
+        setFormData((previous) => {
 
-            ...previous,
+            const next = {
+                ...previous,
+                [name]: name === "slug" ? slugify(value) : value,
+            };
 
-            [name]: value,
+            // While adding a project, the web address follows the
+            // title until it's edited by hand.
+            if (
+                name === "title" &&
+                !editingProject &&
+                (!previous.slug || previous.slug === slugify(previous.title))
+            ) {
+                next.slug = slugify(value);
+            }
 
-        }));
+            return next;
+
+        });
 
 
         if (formError) {
@@ -1710,7 +1724,7 @@ function DashboardProjects() {
 
                     id="project-slug"
 
-                    placeholder="Used in the web address, e.g. darling-factory-floor"
+                    placeholder="Filled in from the title, e.g. kaynela-farms"
 
                     value={formData.slug}
 
@@ -1730,15 +1744,11 @@ function DashboardProjects() {
                     <label htmlFor="project-category">Category *</label>
 
 
-                <input
-
-                    type="text"
+                <select
 
                     name="category"
 
                     id="project-category"
-
-                    placeholder="e.g. Epoxy Flooring"
 
                     value={formData.category}
 
@@ -1746,7 +1756,25 @@ function DashboardProjects() {
 
                     required
 
-                />
+                >
+
+                    <option value="">Choose a category</option>
+
+                    {/* Keep an older value that isn't in the list, so it isn't lost */}
+                    {formData.category &&
+                        !PROJECT_CATEGORIES.includes(formData.category) && (
+                            <option value={formData.category}>
+                                {formData.category} (current)
+                            </option>
+                        )}
+
+                    {PROJECT_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                            {category}
+                        </option>
+                    ))}
+
+                </select>
 
 
                 </div>
@@ -1758,23 +1786,41 @@ function DashboardProjects() {
                     <label htmlFor="project-service">Service *</label>
 
 
-                <input
-
-                    type="text"
+                <select
 
                     name="service"
 
                     id="project-service"
 
-                    placeholder="e.g. Epoxy Flooring"
-
-                    value={formData.service}
+                    value={
+                        PROJECT_SERVICES.includes(formData.service)
+                            ? formData.service
+                            : ""
+                    }
 
                     onChange={handleChange}
 
                     required
 
-                />
+                >
+
+                    <option value="">
+                        {formData.service && !PROJECT_SERVICES.includes(formData.service)
+                            ? `Choose a service (saved as "${formData.service}")`
+                            : "Choose a service"}
+                    </option>
+
+                    {PROJECT_SERVICES.map((service) => (
+                        <option key={service} value={service}>
+                            {service}
+                        </option>
+                    ))}
+
+                </select>
+
+                <small className="dp-field-hint">
+                    The website's project filters use this.
+                </small>
 
 
                 </div>

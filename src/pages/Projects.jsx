@@ -4,19 +4,14 @@ import { AlertCircle, FolderOpen, RefreshCw } from "lucide-react";
 import projectsHeroImage from "../assets/projects/darling-namanve/after-3.jpg";
 import { fetchProjectsPage } from "../utils/projectsApi";
 import { optimizedImage } from "../utils/mediaUrl";
+import { PROJECT_SERVICES } from "../data/projectOptions";
 import SiteShell from "../components/SiteShell";
 import PageHero from "../components/PageHero";
 import CtaBand from "../components/CtaBand";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-const DEFAULT_FILTERS = [
-  "All Projects",
-  "Epoxy Flooring",
-  "Concrete Polishing",
-  "Waterproofing",
-  "Decorative Finishes",
-];
+const DEFAULT_FILTERS = ["All Projects", ...PROJECT_SERVICES];
 
 function Projects() {
 
@@ -72,10 +67,20 @@ function Projects() {
     return () => controller.abort();
   }, []);
 
+  // Services in a fixed order, with their project counts.
+  // Services with no projects yet are hidden.
   const filterButtons = filterCounts
     ? [
         { name: "All Projects", count: filterCounts.total },
-        ...filterCounts.services,
+        ...PROJECT_SERVICES.map((name) => ({
+          name,
+          count:
+            filterCounts.services.find(
+              (entry) => entry.name.toLowerCase() === name.toLowerCase()
+            )?.count || 0,
+        })).filter(
+          (button) => button.count > 0 || button.name === activeFilter
+        ),
       ]
     : DEFAULT_FILTERS.map((name) => ({ name, count: null }));
 

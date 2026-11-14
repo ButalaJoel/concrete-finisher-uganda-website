@@ -27,6 +27,7 @@
 // IMPORTS
 // ======================================================
 
+import { normalizeService, slugify, PROJECT_SERVICES } from "../config/projectOptions.js";
 import Project from "../models/Project.js";
 
 import fs from "fs/promises";
@@ -196,12 +197,59 @@ const cleanupReplacedImages = async (
 const escapeRegex = (value) =>
     String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// ======================================================
+// CHECK SERVICE + SLUG
+//
+// Service must be one of the official services (the
+// website filters on it). The slug is cleaned into a
+// proper web address. Returns an error message, or ""
+// when the body is fine. Only checks fields that were sent.
+// ======================================================
+const prepareProjectFields = (body, { creating }) => {
+    if (creating || body.service !== undefined) {
+        const service = normalizeService(body.service);
+
+        if (!service) {
+            return `Choose a service from the list: ${PROJECT_SERVICES.join(", ")}.`;
+        }
+
+        body.service = service;
+    }
+
+    if (creating || body.slug !== undefined) {
+        const slug = slugify(body.slug || body.title);
+
+        if (!slug) {
+            return "Enter a project title so the web address can be created.";
+        }
+
+        body.slug = slug;
+    }
+
+    if (body.category !== undefined) {
+        body.category = String(body.category).trim().slice(0, 60);
+    }
+
+    return "";
+};
+
 export const createProject = async (req, res) => {
 
     const uploadedImages = [];
     let projectSaved = false;
 
     try {
+
+        // Check service and slug before uploading any photos.
+        const fieldError = prepareProjectFields(req.body, { creating: true });
+
+        if (fieldError) {
+            return res.status(400).json({
+                success: false,
+                message: fieldError,
+            });
+        }
+
 
 
         // ==================================================
@@ -438,6 +486,15 @@ export const updateProject = async (req, res) => {
         // Only fields that actually belong to the
         // Project model are updated.
         // ==================================================
+
+        const fieldError = prepareProjectFields(req.body, { creating: false });
+
+        if (fieldError) {
+            return res.status(400).json({
+                success: false,
+                message: fieldError,
+            });
+        }
 
         const allowedFields = [
 
@@ -1139,8 +1196,7 @@ const filter = {};
 // ==================================================
 
 // The website's filter buttons are services
-// (Epoxy Flooring, Concrete Polishing...), so a project
-// matches when its service OR category equals the filter.
+// (Epoxy Flooring, Concrete Polishing...).
 let categoryCondition = null;
 
 if (
@@ -1153,12 +1209,9 @@ if (
         "i"
     );
 
-    categoryCondition = {
-        $or: [
-            { service: exactMatch },
-            { category: exactMatch },
-        ],
-    };
+    // Filter on service only, so each button shows exactly
+    // the projects counted on it.
+    categoryCondition = { service: exactMatch };
 }
 
 
@@ -1363,8 +1416,10 @@ export const getProjectBySlug = async (
         const project =
             await Project.findOne({
 
-                slug:
-                    req.params.slug,
+                slug: new RegExp(
+                    `^${escapeRegex(String(req.params.slug).slice(0, 120))}$`,
+                    "i"
+                ),
 
             });
 
