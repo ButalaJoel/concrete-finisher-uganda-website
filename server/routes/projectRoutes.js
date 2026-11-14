@@ -196,6 +196,24 @@ router.get(
 
 
 // ======================================================
+// GET PROJECT FILTER COUNTS
+//
+// GET /api/projects/filters
+//
+// Public. Number of projects per service for the
+// Projects page filter buttons. Must sit before /:slug.
+// ======================================================
+
+router.get(
+
+    "/filters",
+
+    getProjectFilterCounts
+
+);
+
+
+// ======================================================
 // GET ALL PROJECTS
 //
 // GET /api/projects
