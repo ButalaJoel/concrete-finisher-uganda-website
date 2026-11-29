@@ -142,6 +142,19 @@
 }
 
 
+.quotation-card-header p.quotation-received {
+
+    margin-top: 4px;
+
+    color: #4a4d52;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+}
+
+
 /* ==========================================================
    STATUS SELECT
 ========================================================== */

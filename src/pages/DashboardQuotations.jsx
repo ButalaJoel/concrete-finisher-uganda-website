@@ -47,6 +47,19 @@ import { getAuthHeaders } from "../utils/auth";
 // DASHBOARD QUOTATIONS COMPONENT
 // ======================================================
 
+// "29 Nov 2026, 3:45 pm" in Kampala time, whatever the computer's own clock is set to.
+const formatReceived = (date) =>
+    new Date(date).toLocaleString("en-GB", {
+        timeZone: "Africa/Kampala",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+    });
+
+
 function DashboardQuotations() {
 
 
@@ -465,6 +478,16 @@ function DashboardQuotations() {
                                                 }
 
                                             </p>
+
+                                            {quotation.createdAt && (
+
+                                                <p className="quotation-received">
+
+                                                    Received {formatReceived(quotation.createdAt)}
+
+                                                </p>
+
+                                            )}
 
                                         </div>
 
