@@ -7,7 +7,7 @@ import grindingProjectImg from "../assets/projects/industrial-grinding.jpg";
 
 const FEATURED = [
   {
-    to: "/projects/commercial-floor-coating",
+    to: "/projects/Commercial-floor-coating",
     image: warehouseImg,
     title: "Industrial warehouse",
     service: "Epoxy flooring",
@@ -19,13 +19,13 @@ const FEATURED = [
     service: "Polished concrete",
   },
   {
-    to: "/projects/decorative-outdoor-finish",
+    to: "/projects?category=Concrete Stamping",
     image: drivewayImg,
     title: "Residential driveway",
     service: "Concrete stamping",
   },
   {
-    to: "/projects/concrete-grinding-and-repair",
+    to: "/services/surface-preparation",
     image: grindingProjectImg,
     title: "Industrial facility",
     service: "Concrete grinding",
