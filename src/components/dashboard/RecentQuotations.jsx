@@ -23,6 +23,7 @@
 import { Link } from "react-router-dom";
 
 import "../../styles/dashboard/RecentQuotations.css";
+import { formatDateTime } from "../../utils/formatDateTime";
 
 
 // ======================================================
@@ -188,6 +189,15 @@ function RecentQuotations({
                                             {quotation.fullName}
 
                                         </span>
+
+                                        {quotation.createdAt && (
+                                            <time
+                                                className="recent-received"
+                                                dateTime={quotation.createdAt}
+                                            >
+                                                {formatDateTime(quotation.createdAt)}
+                                            </time>
+                                        )}
 
                                     </div>
 
