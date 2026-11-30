@@ -218,6 +218,25 @@ const protect = async (req, res, next) => {
 
 
         // ==================================================
+        // SIGNED OUT BY A PASSWORD CHANGE
+        //
+        // Sessions started before the password was changed
+        // no longer work, so a leaked or old token is useless.
+        // ==================================================
+
+        if (tokenIssuedBeforePasswordChange(decoded, admin)) {
+
+            return res.status(401).json({
+
+                message:
+                    "Your password was changed. Please log in again.",
+
+            });
+
+        }
+
+
+        // ==================================================
         // CHECK ACCOUNT STATUS
         //
         // Even with a valid JWT, a disabled administrator
@@ -328,8 +347,57 @@ const protect = async (req, res, next) => {
 // EXPORT MIDDLEWARE
 // ======================================================
 
+// Tokens carry their issue time (iat, in seconds).
+// A small allowance covers the token issued right after the change.
+const tokenIssuedBeforePasswordChange = (decoded, admin) => {
+
+    if (!admin.passwordChangedAt || !decoded?.iat) {
+        return false;
+    }
+
+    return decoded.iat * 1000 < admin.passwordChangedAt.getTime() - 1000;
+
+};
+
+
+// ======================================================
+// OPTIONAL ADMIN
+//
+// For public routes that show a little more to a signed-in
+// administrator (for example project values). Never blocks
+// the request: without a valid token, req.admin stays unset.
+// ======================================================
+
+const optionalAdmin = async (req, res, next) => {
+
+    try {
+
+        const header = req.headers.authorization || "";
+
+        if (!header.startsWith("Bearer ") || !process.env.JWT_SECRET) {
+            return next();
+        }
+
+        const decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+        const admin = await Admin.findById(decoded.adminId).select("-password");
+
+        if (admin && admin.isActive && !tokenIssuedBeforePasswordChange(decoded, admin)) {
+            req.admin = admin;
+        }
+
+    } catch {
+        // Invalid or expired token: treat as a public visitor.
+    }
+
+    next();
+
+};
+
+
 export {
 
     protect,
+
+    optionalAdmin,
 
 };

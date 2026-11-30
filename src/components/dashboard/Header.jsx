@@ -191,7 +191,8 @@ function Header({
                     ] = await Promise.all([
 
                         fetch(
-                            `${import.meta.env.VITE_API_URL}/api/projects?search=${encodeURIComponent(trimmedSearch)}`
+                            `${import.meta.env.VITE_API_URL}/api/projects?search=${encodeURIComponent(trimmedSearch)}`,
+                            { headers: getAuthHeaders() }
                         ),
 
                         fetch(

@@ -288,7 +288,7 @@ function DashboardProjects() {
                 await fetch(
 
                     `${API_URL}?page=${page}&limit=6`,
-                    { signal: controller.signal }
+                    { signal: controller.signal, headers: getAuthHeaders() }
 
                 );
 
@@ -431,7 +431,7 @@ function DashboardProjects() {
                     `${API_URL}/${encodeURIComponent(
                         projectSlug
                     )}`,
-                    { signal: controller.signal }
+                    { signal: controller.signal, headers: getAuthHeaders() }
 
                 );
 

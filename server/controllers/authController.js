@@ -123,16 +123,6 @@ const loginAdmin = async (req, res) => {
         // CHECK ACCOUNT STATUS
         // ==================================================
 
-        if (!admin.isActive) {
-
-            return res.status(403).json({
-
-                message:
-                    "This administrator account has been disabled.",
-
-            });
-
-        }
 
 
         // ==================================================
@@ -178,6 +168,19 @@ const loginAdmin = async (req, res) => {
 
                 message:
                     "Invalid email or password.",
+
+            });
+
+        }
+
+
+        // Account status is only revealed after the right password.
+        if (!admin.isActive) {
+
+            return res.status(403).json({
+
+                message:
+                    "This administrator account has been disabled.",
 
             });
 
@@ -515,6 +518,8 @@ const changePassword = async (req, res) => {
         // This triggers the pre-save password hashing
         // middleware in Admin.js.
         // ==================================================
+
+        admin.passwordChangedAt = new Date();
 
         await admin.save();
 

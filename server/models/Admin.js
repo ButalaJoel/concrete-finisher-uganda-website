@@ -93,6 +93,12 @@ const adminSchema = new mongoose.Schema(
 
         },
 
+        // When the password last changed. Sessions (tokens)
+        // issued before this time are refused.
+        passwordChangedAt: {
+            type: Date,
+        },
+
 
         // ==================================================
         // PHONE NUMBER

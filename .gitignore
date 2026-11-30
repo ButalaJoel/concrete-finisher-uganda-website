@@ -78,3 +78,5 @@ Thumbs.db
 
 *.tmp
 *.temp
+# Build-time prerender bundle
+.ssr/
