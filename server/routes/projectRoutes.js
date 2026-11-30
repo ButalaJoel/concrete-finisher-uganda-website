@@ -33,7 +33,7 @@ import {
 } from "../controllers/projectController.js";
 
 import upload, { uploadLimits } from "../config/multer.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, optionalAdmin } from "../middleware/authMiddleware.js";
 import {
     handleImageUploadError,
     validateImageUploads,
@@ -227,6 +227,8 @@ router.get(
 
     "/",
 
+    optionalAdmin,
+
     getProjects
 
 );
@@ -241,6 +243,8 @@ router.get(
 router.get(
 
     "/:slug",
+
+    optionalAdmin,
 
     getProjectBySlug
 

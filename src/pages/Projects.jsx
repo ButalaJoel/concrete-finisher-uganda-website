@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, FolderOpen, RefreshCw } from "lucide-react";
 import projectsHeroImage from "../assets/projects/darling-namanve/after-3.jpg";
 import { fetchProjectsPage } from "../utils/projectsApi";
 import { optimizedImage } from "../utils/mediaUrl";
 import { PROJECT_SERVICES } from "../data/projectOptions";
+import { preloaded } from "../lib/preloaded";
 import SiteShell from "../components/SiteShell";
 import PageHero from "../components/PageHero";
 import CtaBand from "../components/CtaBand";
@@ -20,19 +21,28 @@ function Projects() {
   const category = searchParams.get("category");
   const activeFilter = category || "All Projects";
 
+  // The prerendered /projects page carries its first page of projects and the
+  // filter counts, so it opens with real content instead of a loading state.
+  const [initialPage] = useState(() => {
+    const page = preloaded("projectsPage");
+    return !category && Array.isArray(page?.data) ? page : null;
+  });
+  const initialKey = initialPage ? `1:All Projects:0` : "";
+  const refreshQuietly = useRef(initialKey);
+
 
   // ======================================================
   // PROJECTS
   // ======================================================
 
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useState(() => initialPage?.data || []);
 
 
   // ======================================================
   // LOADING
   // ======================================================
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialPage);
 
 
   // ======================================================
@@ -50,7 +60,7 @@ function Projects() {
   // can't load, the buttons still work without numbers.
   // ======================================================
 
-  const [filterCounts, setFilterCounts] = useState(null);
+  const [filterCounts, setFilterCounts] = useState(() => preloaded("projectFilters") || null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,7 +100,7 @@ function Projects() {
 
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(() => initialPage?.pagination?.totalPages || 1);
 
 
   // ======================================================
@@ -103,7 +113,7 @@ function Projects() {
   const projectsPerPage = 3;
 
   const requestKey = `${currentPage}:${activeFilter}:${retryCount}`;
-  const [completedRequestKey, setCompletedRequestKey] = useState("");
+  const [completedRequestKey, setCompletedRequestKey] = useState(initialKey);
   const isRequestLoading = loading || completedRequestKey !== requestKey;
 
 
@@ -115,14 +125,21 @@ function Projects() {
 
     const controller = new AbortController();
 
+    // Already showing the prerendered projects for this view: refresh them
+    // in the background without blanking the page.
+    const quiet = refreshQuietly.current === requestKey;
+    refreshQuietly.current = "";
+
     const fetchProjects = async () => {
 
       try {
 
-        setLoading(true);
+        if (!quiet) {
+          setLoading(true);
 
-        setError("");
-        setProjects([]);
+          setError("");
+          setProjects([]);
+        }
 
 
         // ==================================================
@@ -167,8 +184,10 @@ function Projects() {
         );
 
 
-        setProjects([]);
-        setError("Unable to load projects. Please try again.");
+        if (!quiet) {
+          setProjects([]);
+          setError("Unable to load projects. Please try again.");
+        }
 
 
       } finally {

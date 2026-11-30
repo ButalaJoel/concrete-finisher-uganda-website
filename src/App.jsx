@@ -30,6 +30,7 @@ import {
 // ======================================================
 
 import ScrollToHash from "./components/ScrollToHash";
+import SeoHead from "./components/SeoHead";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 
@@ -92,12 +93,14 @@ function NotFound() {
     );
 }
 
-function App() {
+// The routes on their own, so the build-time prerender can render them
+// inside a StaticRouter (see src/entry-server.jsx).
+export function AppRoutes() {
 
 
     return (
 
-        <BrowserRouter>
+        <>
 
 
             {/* =========================================
@@ -105,6 +108,8 @@ function App() {
             ========================================= */}
 
             <ScrollToHash />
+
+            <SeoHead />
 
 
             <Routes>
@@ -312,7 +317,7 @@ function App() {
             </Routes>
 
 
-        </BrowserRouter>
+        </>
 
     );
 
@@ -323,5 +328,13 @@ function App() {
 // ======================================================
 // EXPORT
 // ======================================================
+
+function App() {
+    return (
+        <BrowserRouter>
+            <AppRoutes />
+        </BrowserRouter>
+    );
+}
 
 export default App;

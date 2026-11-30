@@ -154,8 +154,12 @@ export const getQuotations = async (req, res) => {
     // /api/quotations?search=epoxy
     // ==================================================
 
+    // Plain text only: special characters are escaped so a
+    // search can't run a slow or unexpected pattern.
     const search =
-      req.query.search?.trim();
+      typeof req.query.search === "string"
+        ? req.query.search.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        : "";
 
 
     // ==================================================
@@ -350,11 +354,13 @@ export const updateQuotationStatus = async (req, res) => {
 
   } catch (error) {
 
+    console.error("Update quotation status error:", error);
+
     res.status(500).json({
 
       success: false,
 
-      message: error.message,
+      message: "Something went wrong. Please try again.",
 
     });
 

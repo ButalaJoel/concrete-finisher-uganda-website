@@ -1,16 +1,19 @@
 import { optimizedImage } from "../utils/mediaUrl";
 import "../styles/site.css";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   useParams,
+  useLocation,
   Link,
 } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { fetchProjectBySlug } from "../utils/projectsApi";
+import { preloaded } from "../lib/preloaded";
+import { applyHead, getRouteMeta } from "../seo/site";
 
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -19,17 +22,26 @@ const API_URL = import.meta.env.VITE_API_URL;
 function ProjectDetail() {
 
   const { slug } = useParams();
+  const { pathname } = useLocation();
 
-  const [project, setProject] = useState(null);
+  // The prerendered page carries its project, so it opens with the content
+  // already there (and search engines can read it).
+  const [initialProject] = useState(() => {
+    const item = preloaded("project");
+    return item && String(item.slug).toLowerCase() === String(slug || "").toLowerCase() ? item : null;
+  });
+  const refreshQuietly = useRef(initialProject ? slug : "");
+
+  const [project, setProject] = useState(initialProject);
 
   const [relatedProjects, setRelatedProjects] =
-    useState([]);
+    useState(() => (initialProject && preloaded("relatedProjects")) || []);
 
   const [selectedImage, setSelectedImage] =
     useState(null);
 
   const [loading, setLoading] =
-    useState(true);
+    useState(!initialProject);
 
   const [error, setError] =
     useState("");
@@ -37,7 +49,7 @@ function ProjectDetail() {
   const [notFound, setNotFound] =
     useState(false);
 
-  const [resolvedSlug, setResolvedSlug] = useState("");
+  const [resolvedSlug, setResolvedSlug] = useState(initialProject ? slug : "");
 
   const [retryCount, setRetryCount] = useState(0);
   const isRequestLoading = loading || resolvedSlug !== slug;
@@ -68,16 +80,22 @@ function ProjectDetail() {
   useEffect(() => {
     const controller = new AbortController();
 
+    // Already showing the prerendered project: refresh it quietly.
+    const quiet = refreshQuietly.current === slug;
+    refreshQuietly.current = "";
+
     const fetchProject = async () => {
 
       try {
 
-        setLoading(true);
+        if (!quiet) {
+          setLoading(true);
 
-        setError("");
-        setNotFound(false);
-        setProject(null);
-        setResolvedSlug("");
+          setError("");
+          setNotFound(false);
+          setProject(null);
+          setResolvedSlug("");
+        }
 
         if (!slug) {
           throw new Error("Unable to load this project.");
@@ -113,6 +131,10 @@ function ProjectDetail() {
           "Project detail error:",
           fetchError
         );
+
+        if (quiet) {
+          return;
+        }
 
         setError("Unable to load this project. Please try again.");
         setResolvedSlug(slug);
@@ -173,6 +195,14 @@ function ProjectDetail() {
     fetchRelatedProjects();
 
   }, []);
+
+
+  // Title, description and share tags for this project.
+  useEffect(() => {
+    if (project) {
+      applyHead(getRouteMeta(pathname, [project]));
+    }
+  }, [project, pathname]);
 
 
   // ======================================================

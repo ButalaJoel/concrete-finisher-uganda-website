@@ -37,6 +37,7 @@ import path from "path";
 import uploadBufferToCloudinary from "../utils/cloudinaryUpload.js";
 
 import deleteImageFromCloudinary from "../utils/cloudinaryDelete.js";
+import { scheduleSiteRebuild } from "../utils/siteRebuild.js";
 
 
 // ======================================================
@@ -338,6 +339,8 @@ if (req.files?.afterImages) {
         // ==================================================
         // SUCCESS RESPONSE
         // ==================================================
+
+        scheduleSiteRebuild("project created");
 
         res.status(201).json({
 
@@ -693,6 +696,8 @@ if (
         // SUCCESS RESPONSE
         // ==================================================
 
+        scheduleSiteRebuild("project updated");
+
         res.status(200).json({
 
             success: true,
@@ -875,6 +880,8 @@ export const deleteProject = async (req, res) => {
         // ==================================================
         // SUCCESS RESPONSE
         // ==================================================
+
+        scheduleSiteRebuild("project deleted");
 
         res.status(200).json({
 
@@ -1315,6 +1322,9 @@ if (categoryCondition) {
         const projects =
             await Project.find(filter)
 
+                // Project values are for the dashboard only.
+                .select(req.admin ? "-__v" : "-projectValue -__v")
+
                 .sort({
 
                     createdAt: -1,
@@ -1421,7 +1431,7 @@ export const getProjectBySlug = async (
                     "i"
                 ),
 
-            });
+            }).select(req.admin ? "-__v" : "-projectValue -__v");
 
 
         // ==================================================
