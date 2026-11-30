@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Quotation from "../models/Quotation.js";
 
 const CUSTOMER_QUOTATION_FIELDS = [
@@ -355,6 +356,61 @@ export const updateQuotationStatus = async (req, res) => {
 
       message: error.message,
 
+    });
+
+  }
+
+};
+
+// ======================================================
+// DELETE QUOTATION REQUEST
+//
+// Route:
+// DELETE /api/quotations/:id
+//
+// Permanently removes one quote request (for example
+// test entries). Logged-in administrators only.
+// ======================================================
+
+export const deleteQuotation = async (req, res) => {
+
+  try {
+
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid quotation ID.",
+      });
+    }
+
+    const quotation = await Quotation.findByIdAndDelete(id);
+
+    if (!quotation) {
+      return res.status(404).json({
+        success: false,
+        message: "Quotation not found.",
+      });
+    }
+
+    console.log(
+      `Quotation ${id} (${quotation.fullName}) deleted by ${req.admin?.email || "admin"}`
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Quotation deleted.",
+      data: { _id: id },
+    });
+
+  } catch (error) {
+
+    console.error("Delete quotation error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to delete quotation.",
     });
 
   }

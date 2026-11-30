@@ -32,6 +32,7 @@ import {
   createQuotation,
   getQuotations,
   updateQuotationStatus,
+  deleteQuotation,
 } from "../controllers/quotationController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -64,6 +65,15 @@ router.get("/", protect, getQuotations);
 // ======================================================
 
 router.patch("/:id", protect, updateQuotationStatus);
+
+// ======================================================
+// DELETE QUOTATION REQUEST
+//
+// Route:
+// DELETE /api/quotations/:id
+// ======================================================
+
+router.delete("/:id", protect, deleteQuotation);
 
 
 

@@ -41,6 +41,7 @@ import {
 
 import "../styles/dashboard/Quotations.css";
 import { getAuthHeaders } from "../utils/auth";
+import { formatDateTime, timeAgo } from "../utils/formatDateTime";
 
 
 // ======================================================
@@ -292,6 +293,60 @@ function DashboardQuotations() {
 
 
     // ==================================================
+    // DELETE QUOTATION REQUEST
+    //
+    // Asks first, then removes it from the database
+    // and from the list.
+    // ==================================================
+
+    const [deletingId, setDeletingId] = useState(null);
+
+    const deleteQuotation = async (quotation) => {
+
+        const label = [quotation.fullName, formatDateTime(quotation.createdAt)]
+            .filter(Boolean)
+            .join(", ");
+
+        if (!window.confirm(`Delete the quote request from ${label}?\n\nThis cannot be undone.`)) {
+            return;
+        }
+
+        setDeletingId(quotation._id);
+
+        try {
+
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/api/quotations/${quotation._id}`,
+                {
+                    method: "DELETE",
+                    headers: { ...getAuthHeaders() },
+                }
+            );
+
+            if (!response.ok) {
+                const result = await response.json().catch(() => ({}));
+                throw new Error(result.message || "Unable to delete quotation.");
+            }
+
+            setQuotations((currentQuotations) =>
+                currentQuotations.filter((item) => item._id !== quotation._id)
+            );
+
+        } catch (error) {
+
+            console.error(error);
+            window.alert(error.message || "Unable to delete quotation.");
+
+        } finally {
+
+            setDeletingId(null);
+
+        }
+
+    };
+
+
+    // ==================================================
     // LOADING STATE
     // ==================================================
 
@@ -465,6 +520,17 @@ function DashboardQuotations() {
                                                 }
 
                                             </p>
+
+                                            {quotation.createdAt && (
+                                                <p className="quotation-received">
+                                                    <time dateTime={quotation.createdAt}>
+                                                        Received {formatDateTime(quotation.createdAt)}
+                                                    </time>
+                                                    {timeAgo(quotation.createdAt) && (
+                                                        <span> · {timeAgo(quotation.createdAt)}</span>
+                                                    )}
+                                                </p>
+                                            )}
 
                                         </div>
 
@@ -667,6 +733,24 @@ function DashboardQuotations() {
                                             }
 
                                         </p>
+
+                                    </div>
+
+
+                                    {/* =============================
+                                        ACTIONS
+                                    ============================= */}
+
+                                    <div className="quotation-card-actions">
+
+                                        <button
+                                            type="button"
+                                            className="quotation-delete-button"
+                                            onClick={() => deleteQuotation(quotation)}
+                                            disabled={deletingId === quotation._id}
+                                        >
+                                            {deletingId === quotation._id ? "Deleting…" : "Delete request"}
+                                        </button>
 
                                     </div>
 
