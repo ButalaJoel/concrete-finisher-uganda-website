@@ -306,10 +306,10 @@ function ProjectDetail() {
       <section
         className="project-detail-hero"
         style={{
-          backgroundImage: `url(${getImageUrl(
+          backgroundImage: `url(${JSON.stringify(getImageUrl(
             project.heroImage ||
             project.image
-          )})`,
+          ))})`,
         }}
       >
 

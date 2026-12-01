@@ -6,7 +6,7 @@ function PageHero({ image, crumb, title, intro, children }) {
   return (
     <section
       className="page-hero"
-      style={image ? { "--hero-image": `url(${image})` } : undefined}
+      style={image ? { "--hero-image": `url(${JSON.stringify(image)})` } : undefined}
     >
       <div className="wrap page-hero__inner">
         {crumb && (
