@@ -120,6 +120,14 @@ function DashboardCreateQuotation() {
 
     const [deleteQuotationLoading, setDeleteQuotationLoading] =
         useState(null);
+
+    // Saved quotation whose company details are being refreshed,
+    // and the one just refreshed (shows "Details updated").
+    const [refreshingCompanyQuotation, setRefreshingCompanyQuotation] =
+        useState(null);
+
+    const [refreshedCompanyQuotation, setRefreshedCompanyQuotation] =
+        useState(null);
 // ==================================================
 // PDF GENERATION
 // ==================================================
@@ -1502,6 +1510,79 @@ const handleGenerateQuotationPdf = async (
             setDeleteQuotationLoading(
                 null
             );
+
+        }
+
+    };
+
+
+    // ==================================================
+    // UPDATE COMPANY DETAILS ON A SAVED QUOTATION
+    //
+    // Copies the current Settings company details (website,
+    // address, phone, email, logo, TIN) onto the quotation.
+    // Number, client, items, prices and dates stay the same.
+    // ==================================================
+
+    const handleRefreshQuotationCompany = async (
+        quotation
+    ) => {
+
+        const confirmed = window.confirm(
+            `Update ${quotation.quotationNumber} with the company details now in Settings?\n\n` +
+            "Website, address, phone, email, logo and TIN will be replaced with the current ones. " +
+            "The quotation number, client, items, prices and dates stay the same."
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        const token = getAuthToken();
+
+        if (!token) {
+            setQuotationsError("Your session has expired. Please log in again.");
+            return;
+        }
+
+        setRefreshingCompanyQuotation(quotation._id);
+        setQuotationsError("");
+
+        try {
+
+            const response = await fetch(
+                `${API_URL}/api/official-quotations/${quotation._id}/refresh-company`,
+                {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                }
+            );
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to update the company details.");
+            }
+
+            setOfficialQuotations((previous) =>
+                previous.map((item) =>
+                    item._id === quotation._id
+                        ? { ...item, companySnapshot: data.data?.companySnapshot || item.companySnapshot }
+                        : item
+                )
+            );
+
+            setRefreshedCompanyQuotation(quotation._id);
+            setTimeout(() => setRefreshedCompanyQuotation(null), 5000);
+
+        } catch (error) {
+
+            console.error("Refresh quotation company details error:", error);
+            setQuotationsError(error.message || "Unable to update the company details.");
+
+        } finally {
+
+            setRefreshingCompanyQuotation(null);
 
         }
 
@@ -3348,6 +3429,42 @@ const handleGenerateQuotationPdf = async (
             quotation._id
                 ? "Preparing..."
                 : "Send on WhatsApp"
+        }
+
+    </button>
+
+
+    {/* ==============================================
+        UPDATE COMPANY DETAILS FROM SETTINGS
+    ============================================== */}
+
+    <button
+
+        type="button"
+
+        className="refresh-official-quotation-btn"
+
+        title="Use the website, address, phone, email, logo and TIN currently in Settings"
+
+        disabled={
+            refreshingCompanyQuotation ===
+            quotation._id
+        }
+
+        onClick={() =>
+            handleRefreshQuotationCompany(
+                quotation
+            )
+        }
+
+    >
+
+        {
+            refreshingCompanyQuotation === quotation._id
+                ? "Updating..."
+                : refreshedCompanyQuotation === quotation._id
+                    ? "Details updated ✓"
+                    : "Update company details"
         }
 
     </button>
