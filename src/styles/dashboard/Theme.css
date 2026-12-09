@@ -590,3 +590,28 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+/* Saved quotation: copy the current Settings company details onto it */
+.dashboard .official-quotation-actions {
+  flex-wrap: wrap;
+}
+.dashboard .refresh-official-quotation-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #dcdad4;
+  color: #432810;
+  transition: 0.2s ease;
+}
+.dashboard .refresh-official-quotation-btn:hover:not(:disabled) {
+  background: #f1efec;
+}
+.dashboard .refresh-official-quotation-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

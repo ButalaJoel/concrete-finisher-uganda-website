@@ -39,6 +39,7 @@ import {
     updateOfficialQuotation,
 
     deleteOfficialQuotation,
+    refreshOfficialQuotationCompany,
 
     generateOfficialQuotationPdf,
 
@@ -99,6 +100,25 @@ router.get(
 // GET:
 // /api/official-quotations/:id/pdf
 // ======================================================
+
+// ======================================================
+// UPDATE COMPANY DETAILS ON A QUOTATION
+//
+// POST /api/official-quotations/:id/refresh-company
+// Copies the current Settings company details onto the
+// quotation; items, prices and number stay the same.
+// ======================================================
+
+router.post(
+
+    "/:id/refresh-company",
+
+    protect,
+
+    refreshOfficialQuotationCompany
+
+);
+
 
 router.get(
 

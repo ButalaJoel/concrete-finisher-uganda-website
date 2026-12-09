@@ -480,33 +480,8 @@ const createOfficialQuotation =
             // existed when the quotation was created.
             // ==============================================
 
-            const companySnapshot = {
-
-                companyName:
-                    company.companyName || "",
-
-                email:
-                    company.email || "",
-
-                phoneNumber:
-                    company.phoneNumber || "",
-
-                whatsappNumber:
-                    company.whatsappNumber || "",
-
-                physicalAddress:
-                    company.physicalAddress || "",
-
-                website:
-                    company.website || "",
-
-                tinNumber:
-                    company.tinNumber || "",
-
-                logo:
-                    company.logo || "",
-
-            };
+            const companySnapshot =
+                buildCompanySnapshot(company);
 
 
             // ==============================================
@@ -1283,6 +1258,99 @@ const deleteOfficialQuotation =
 // ======================================================
 // EXPORT CONTROLLERS
 // ======================================================
+// COMPANY SNAPSHOT
+//
+// The company details printed on a quotation, copied from
+// the Company Profile in Settings.
+// ======================================================
+
+function buildCompanySnapshot(company) {
+
+    return {
+        companyName: company.companyName || "",
+        email: company.email || "",
+        phoneNumber: company.phoneNumber || "",
+        whatsappNumber: company.whatsappNumber || "",
+        physicalAddress: company.physicalAddress || "",
+        website: company.website || "",
+        tinNumber: company.tinNumber || "",
+        logo: company.logo || "",
+    };
+
+}
+
+
+// ======================================================
+// REFRESH COMPANY DETAILS ON A QUOTATION
+//
+// POST:
+// /api/official-quotations/:id/refresh-company
+//
+// A quotation keeps the company details from the day it
+// was created. When those details are corrected later in
+// Settings (website, address, phone, logo, TIN...), this
+// copies the current ones onto an existing quotation.
+//
+// Nothing else changes: the quotation number, client,
+// items, prices, totals, dates and payment details stay
+// exactly as they were.
+// ======================================================
+
+const refreshOfficialQuotationCompany =
+    async (req, res) => {
+
+        try {
+
+            if (!mongoose.isValidObjectId(req.params.id)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid quotation identifier.",
+                });
+            }
+
+            const quotation = await OfficialQuotation.findById(req.params.id);
+
+            if (!quotation) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Official quotation not found.",
+                });
+            }
+
+            const company = await Company.findOne();
+
+            if (!company) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Set up the company profile in Settings first.",
+                });
+            }
+
+            quotation.companySnapshot = buildCompanySnapshot(company);
+
+            await quotation.save();
+
+            res.status(200).json({
+                success: true,
+                message: `Company details on ${quotation.quotationNumber} updated from Settings.`,
+                data: quotation,
+            });
+
+        } catch (error) {
+
+            console.error("Refresh quotation company details error:", error);
+
+            res.status(500).json({
+                success: false,
+                message: "Unable to update the company details on this quotation.",
+            });
+
+        }
+
+    };
+
+
+// ======================================================
 
 export {
 
@@ -1297,5 +1365,7 @@ export {
     updateOfficialQuotation,
 
     deleteOfficialQuotation,
+
+    refreshOfficialQuotationCompany,
 
 };
